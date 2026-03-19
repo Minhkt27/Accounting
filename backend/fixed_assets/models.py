@@ -40,17 +40,40 @@ class FixedAsset(AuditModel):
         Thực hiện nghiệp vụ tính và trích khấu hao tháng.
         Tự động sinh bút toán Nợ TK Chi phí / Có TK Khấu hao lũy kế.
         """
+        if self.useful_life <= 0:
+            raise ValueError(f"Tài sản {self.asset_code} có thời gian sử dụng hữu ích không hợp lệ.")
+
+        # 1. Kiểm tra xem đã chạy khấu hao cho tháng/năm này chưa?
+        # Dựa trên diễn giải chứng từ có chứa mã tài sản và tháng/năm
+        duplicate_exists = JournalEntry.objects.filter(
+            description__icontains=f"Khấu hao Tự động tháng {target_date.month}/{target_date.year} cho {self.asset_code}"
+        ).exists()
+        
+        if duplicate_exists:
+            raise ValueError(f"Tài sản {self.asset_code} đã được trích khấu hao cho kỳ {target_date.month}/{target_date.year}.")
+
+        # 2. Kiểm tra kỳ kế toán có bị khóa không?
+        from core.fiscal_models import FiscalPeriod
+        is_closed = FiscalPeriod.objects.filter(
+            start_date__lte=target_date, 
+            end_date__gte=target_date, 
+            is_closed=True
+        ).exists()
+        
+        if is_closed:
+            raise ValueError(f"Ngày {target_date.strftime('%d/%m/%Y')} thuộc kỳ kế toán đã khóa sổ.")
+
         monthly_expense = self.original_cost / Decimal(self.useful_life)
         
         with transaction.atomic():
             je = JournalEntry.objects.create(
-                entry_type='PK', # Phiếu Kế Toán
+                entry_type='PK', 
                 date=target_date,
-                status='POSTED',
+                status='DRAFT', # Quy tắc 4.41: Mặc định là Draft
                 description=f"Khấu hao Tự động tháng {target_date.month}/{target_date.year} cho {self.asset_code}"
             )
             
-            # Ghi nhận Nợ Chi Phí (VD 642)
+            # Ghi nhận Nợ Chi Phí
             JournalItem.objects.create(
                 journal_entry=je,
                 account=self.expense_account,
@@ -59,7 +82,7 @@ class FixedAsset(AuditModel):
                 credit=0
             )
             
-            # Ghi nhận Có Khấu Hao Lũy Kế (VD 214)
+            # Ghi nhận Có Khấu Hao Lũy Kế
             JournalItem.objects.create(
                 journal_entry=je,
                 account=self.depreciation_account,

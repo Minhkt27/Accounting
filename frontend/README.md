@@ -1,73 +1,29 @@
-# React + TypeScript + Vite
+# Frontend - Hệ thống Kế toán Doanh nghiệp
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Đây là phân hệ giao diện người dùng (Frontend) cho dự án phần mềm Kế toán - ERP thu nhỏ.
 
-Currently, two official plugins are available:
+## 🚀 Công nghệ sử dụng
+- **Lõi**: React 18, TypeScript, Vite.
+- **UI Framework**: [Ant Design (V5)](https://ant.design/) - Cung cấp bộ component chuyên nghiệp và nhất quán.
+- **Biểu đồ**: [Recharts](https://recharts.org/) - Xây dựng các Dashboard phân tích Doanh thu, Trạng thái Hóa đơn trực quan.
+- **Routing**: `react-router-dom` (v6) với hệ thống bảo vệ route (`ProtectedRoute`) để bắt buộc xác thực đăng nhập.
+- **Xử lý Thời gian**: `dayjs` - Hiển thị và xử lý các mốc thời gian kế toán tài chính.
+- **Giao thức gọi API**: `axios` với custom interceptors tự động điều hướng nếu token hết hạn hoặc lỗi 500/404.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 📂 Tổ chức mã nguồn
+- `/src/features`: Gói gọn các phân hệ theo chức năng kinh doanh thực tế (vd: `accounts`, `auth`, `cash_bank`, `dashboard`, `fixed_assets`, `invoicing`, `journals`, `partners`, `reports`). Nhờ đó cấu trúc thư mục vô cùng rõ ràng và tập trung.
+- `/src/layouts`: Khung hiển thị chính (Sidebar, Header, Footer) sử dụng Ant Design Layout.
+- `/src/services`: Cấu hình base URL (`localhost:8000/api/`) và quản trị HTTP client axios.
+- `/src/utils`: Các hàm tiện ích dùng chung (định dạng tiền tệ, xử lý chuỗi tiếng việt, error handler).
 
-## React Compiler
+## 💡 Khởi chạy Môi trường Phát triển (Dev)
+```bash
+# 1. Cài đặt các thư viện (chỉ thực hiện lần đầu)
+npm install
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+# 2. Khởi chạy máy chủ phát triển
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Máy chủ sẽ lắng nghe ở cổng mặc định `localhost:5173` (hoặc `5174` nếu cổng 1 đã bị chiếm dụng).
+Đảm bảo bạn đã khởi động `Backend Django` ở cổng `8000` trước khi sử dụng giao diện.

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Card, Descriptions, Button, Space, message, Spin, Modal, Form, Input, Select, DatePicker, Breadcrumb } from 'antd';
 import { EditOutlined, DeleteOutlined, ArrowLeftOutlined, HomeOutlined, PropertySafetyOutlined, CalendarOutlined } from '@ant-design/icons';
 import api from '../../services/api';
+import { useAuth } from '../auth/AuthContext';
 import { parseError } from '../../utils/errorUtils';
 import dayjs from 'dayjs';
 
@@ -16,6 +17,7 @@ const FixedAssetDetail: React.FC = () => {
   const [accounts, setAccounts] = useState<any[]>([]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [form] = Form.useForm();
+  const { isChiefOrAdmin } = useAuth();
 
   useEffect(() => {
     fetchAsset();
@@ -81,13 +83,15 @@ const FixedAssetDetail: React.FC = () => {
   const runDepreciation = async () => {
     Modal.confirm({
       title: 'Xác nhận trích khấu hao',
-      content: 'Hệ thống sẽ thực hiện trích khấu hao cho tài sản này đến ngày hiện tại và sinh bút toán PK tương ứng. Tiếp tục?',
+      content: 'Hệ thống sẽ thực hiện trích khấu hao cho tài sản này cho kỳ kế toán hiện tại và sinh bút toán PK (phiếu nháp) tương ứng. Tiếp tục?',
       okText: 'Thực hiện',
       cancelText: 'Hủy',
       onOk: async () => {
         try {
-          await api.post(`fixed-assets/assets/${id}/depreciate/`, { date: dayjs().format('YYYY-MM-DD') });
-          message.success('Chạy khấu hao thành công!');
+          const response = await api.post(`fixed-assets/assets/${id}/run_depreciation/`, { 
+            target_date: dayjs().format('YYYY-MM-DD') 
+          });
+          message.success(response.data.message || 'Trích khấu hao thành công!');
           fetchAsset(); // Refresh data if needed
         } catch (error) {
            message.error(parseError(error, 'Lỗi chạy khấu hao.'));
@@ -123,7 +127,7 @@ const FixedAssetDetail: React.FC = () => {
           <Space>
             <Button type="primary" icon={<CalendarOutlined />} onClick={runDepreciation}>Trích khấu hao</Button>
             <Button icon={<EditOutlined />} onClick={handleEdit}>Sửa</Button>
-            <Button danger icon={<DeleteOutlined />} onClick={handleDelete}>Xóa</Button>
+            {isChiefOrAdmin && <Button danger icon={<DeleteOutlined />} onClick={handleDelete}>Xóa</Button>}
           </Space>
         }
       >

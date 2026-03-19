@@ -26,11 +26,14 @@ const formatCurrency = (amount: any) => {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Number(amount) || 0);
 };
 
+import { useAuth } from '../auth/AuthContext';
+
 const FixedAssetList: React.FC = () => {
   const navigate = useNavigate();
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { isChiefOrAdmin } = useAuth();
 
   const [accounts, setAccounts] = useState<any[]>([]);
   const [form] = Form.useForm();
@@ -133,6 +136,42 @@ const FixedAssetList: React.FC = () => {
     },
   ];
 
+  const handleBulkDepreciate = () => {
+    Modal.confirm({
+      title: 'Xác nhận khấu hao hàng loạt',
+      content: 'Hệ thống sẽ tính toán và trích khấu hao cho toàn bộ tài sản trong kỳ hiện tại. Bạn có chắc chắn?',
+      okText: 'Chạy ngay',
+      cancelText: 'Hủy',
+      onOk: async () => {
+        try {
+          const response = await api.post('fixed-assets/assets/bulk_depreciate/', {
+            target_date: dayjs().format('YYYY-MM-DD')
+          });
+          
+          if (response.data.errors && response.data.errors.length > 0) {
+            Modal.warning({
+              title: 'Hoàn tất với một số cảnh báo',
+              content: (
+                <div>
+                  <p>{response.data.message}</p>
+                  <ul>
+                    {response.data.errors.map((err: string, idx: number) => <li key={idx} style={{ color: '#ff4d4f' }}>{err}</li>)}
+                  </ul>
+                </div>
+              ),
+              width: 500
+            });
+          } else {
+            message.success(response.data.message || 'Giao dịch thành công.');
+          }
+          fetchAssets();
+        } catch (error) {
+          message.error(parseError(error, 'Lỗi khi chạy khấu hao hàng loạt.'));
+        }
+      }
+    });
+  };
+
   return (
     <div>
       <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
@@ -140,7 +179,7 @@ const FixedAssetList: React.FC = () => {
         <Space>
           <Search placeholder="Tìm theo mã hoặc tên tài sản..." onSearch={fetchAssets} style={{ width: 250 }} allowClear />
           <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>Thêm Thẻ Tài Sản</Button>
-          <Button icon={<SettingOutlined />}>Khấu Hao Hàng Loạt</Button>
+          {isChiefOrAdmin && <Button icon={<SettingOutlined />} onClick={handleBulkDepreciate}>Khấu Hao Hàng Loạt</Button>}
         </Space>
       </div>
       <Table 

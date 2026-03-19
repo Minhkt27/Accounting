@@ -36,7 +36,8 @@ Dự án được xây dựng theo kiến trúc Client-Server hiện đại:
     *   `invoicing`: Phân hệ mua hàng/bán hàng và quản lý công nợ.
     *   `cash_bank`: Phân hệ quản lý tiền mặt và tiền gửi ngân hàng.
     *   `fixed_assets`: Quản lý tài sản cố định và trích khấu hao tự động.
-    *   `reports`: Hệ thống báo cáo (Bảng cân đối phát sinh, Sổ cái).
+    *   `financial_reports`: Hệ thống tính toán Báo cáo Tài chính tự động (Bảng CĐKT, KQKD, Sổ cái).
+    *   `reports`: Cung cấp Bảng Cân đối Phát sinh (Trial Balance).
 
 ### 2. Frontend (React + Ant Design)
 *   **Framework:** Vite + React + TypeScript
@@ -99,12 +100,24 @@ Dự án được xây dựng theo kiến trúc Client-Server hiện đại:
 ### 5. Kiểm tra dữ liệu & Báo cáo
 
 #### 🔹 Sổ cái (General Ledger)
-*   **Dùng để làm gì?**: Giải trình chi tiết biến động của một tài khoản cụ thể. Giúp bạn biết tiền đi đâu, về đâu.
-*   **Dùng như thế nào?**: Chọn tài khoản cần xem (VD: 1111), chọn khoảng thời gian và nhấn **Truy vấn**.
+*   **Dùng để làm gì?**: Trình bày báo cáo dạng chữ T cho một tài khoản cụ thể. Giúp bạn rà soát từng giao dịch (Phiếu thu, chi, hóa đơn) đã làm thay đổi số dư tài khoản đó ra sao.
+*   **Dùng như thế nào?**: Mở Sổ cái Kế toán, chọn Tài khoản từ danh sách (có bộ lọc tìm kiếm) và khoảng thời gian.
+
+#### 🔹 Báo cáo Kết quả Kinh doanh (P&L)
+*   **Dùng để làm gì?**: Đánh giá hiệu quả hoạt động. Tự động cộng trừ Doanh thu và Chi phí trong kỳ để chốt số Lãi/Lỗ ròng.
+*   **Dùng như thế nào?**: Truy cập kết quả kinh doanh, chọn từ ngày đến ngày và nhận biểu báo cáo dạng chuẩn.
+
+#### 🔹 Bảng Cân đối Kế toán (Balance Sheet)
+*   **Dùng để làm gì?**: Xem chi tiết khung tài sản và nợ phải trả / vốn chủ sở hữu tính tới một ngày cụ thể (Đảm bảo Tài sản = NGUỒN VỐN).
+*   **Dùng như thế nào?**: Chọn ngày muốn chốt sổ, hệ thống sẽ gom nhóm và tính số dư tích lũy.
 
 #### 🔹 Bảng cân đối phát sinh (Trial Balance)
-*   **Dùng để làm gì?**: Kiểm tra tính cân đối của toàn bộ hệ thống kế toán. Đảm bảo Tổng Nợ luôn bằng Tổng Có.
-*   **Dùng như thế nào?**: Xem định kỳ để phát hiện sai sót hạch toán. Nếu bảng này báo "LỆCH", bạn cần kiểm tra lại các bút toán tại trang **Chứng từ gốc**.
+*   **Dùng để làm gì?**: Kiểm tra tính cân đối của hệ thống kế toán. Đảm bảo Tổng Nợ luôn bằng Tổng Có trên tất cả các tài khoản.
+*   **Dùng như thế nào?**: Xem định kỳ để phát hiện lệnh hạch toán. Nếu bảng báo "LỆCH", hãy rà soát lại Chứng từ gốc.
+
+#### 🔹 Khóa sổ kế toán (Period-End Closing)
+*   **Dùng để làm gì?**: Chốt số liệu cuối kỳ, ngăn chặn sửa đổi dữ liệu quá khứ và tự động kết chuyển lãi lỗ.
+*   **Dùng như thế nào?**: Truy cập trang Khóa sổ, chọn kỳ (tháng/năm) và nhấn xác nhận. Hệ thống sẽ tự động sinh các bút toán loại `CL`.
 
 ---
 

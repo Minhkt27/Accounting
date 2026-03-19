@@ -31,7 +31,7 @@ INSTALLED_APPS = [
     'invoicing',
     'cash_bank',
     'fixed_assets',
-    'reports',
+    'financial_reports',
 ]
 
 MIDDLEWARE = [

@@ -32,21 +32,33 @@ const AccountList: React.FC = () => {
     fetchAllAccounts();
   }, []);
 
+  const cleanTreeData = (items: any[]): any[] => {
+    return items.map(item => {
+      const newItem = { ...item };
+      if (newItem.children) {
+        if (newItem.children.length === 0) {
+          delete newItem.children;
+        } else {
+          newItem.children = cleanTreeData(newItem.children);
+        }
+      }
+      return newItem;
+    });
+  };
+
   const fetchAccounts = async (searchStr: string = '') => {
     setLoading(true);
     try {
       const response = await api.get('master/accounts/');
       if (searchStr) {
         // Nếu có search, ta dùng allAccounts để filter phẳng (dễ tìm hơn trong cây)
-        // Lưu ý: fetchAccounts có thể được gọi trước khi fetchAllAccounts xong, 
-        // nhưng thường useEffect đã gọi cả hai.
         const flatResponse = await api.get('master/accounts/?flat=true');
         const filtered = flatResponse.data.filter((acc: Account) => 
           matchesSearch(acc.code, searchStr) || matchesSearch(acc.name, searchStr)
         );
         setData(filtered);
       } else {
-        setData(response.data);
+        setData(cleanTreeData(response.data));
       }
     } catch (error) {
       console.error('Failed to fetch accounts', error);
@@ -64,6 +76,7 @@ const AccountList: React.FC = () => {
       console.error('Failed to fetch all accounts', error);
     }
   };
+
 
   const handleAdd = () => {
     setEditingAccount(null);
@@ -171,6 +184,9 @@ const AccountList: React.FC = () => {
         rowKey="id" 
         loading={loading}
         defaultExpandAllRows={false}
+        expandable={{
+          rowExpandable: (record: any) => record.children && record.children.length > 0,
+        }}
       />
 
       <Modal

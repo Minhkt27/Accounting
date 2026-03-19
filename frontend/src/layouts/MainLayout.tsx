@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Layout, Menu, theme, Dropdown, Avatar, message, Space } from 'antd';
 import {
   DesktopOutlined,
@@ -10,9 +10,8 @@ import {
   SettingOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate } from 'react-router-dom';
-import api from '../services/api';
-import { useEffect } from 'react';
 import type { MenuProps } from 'antd';
+import { useAuth } from '../features/auth/AuthContext';
 
 const { Header, Content, Footer, Sider } = Layout;
 
@@ -36,8 +35,7 @@ const MainLayout: React.FC = () => {
     token: { colorBgContainer, borderRadiusLG },
   } = theme.useToken();
   const navigate = useNavigate();
-
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const { user: currentUser } = useAuth();
 
   const startResizing = (e: React.MouseEvent) => {
     setIsResizing(true);
@@ -83,11 +81,14 @@ const MainLayout: React.FC = () => {
       getItem('Tài sản cố định', '/sub-ledgers/fixed-assets'),
     ]),
     getItem('Kế toán Tổng hợp', 'gl', <BankOutlined />, [
-      getItem('Sổ cái', '/gl/ledger'),
       getItem('Chứng từ gốc', '/gl/journal-entries'),
+      getItem('Khóa sổ kế toán', '/gl/closing'),
     ]),
     getItem('Báo cáo (Reports)', 'reports', <PieChartOutlined />, [
-      getItem('Bảng cân đối tài khoản', '/reports/trial-balance'),
+      getItem('Sổ Cái Kế Toán', '/reports/general-ledger'),
+      getItem('Bảng Cân đối Kế toán', '/reports/balance-sheet'),
+      getItem('Kết quả Kinh doanh', '/reports/income-statement'),
+      getItem('Bảng CĐ Phát sinh', '/reports/trial-balance'),
     ]),
     // Chỉ hiển thị Quản trị hệ thống cho ADMIN
     ...(currentUser?.role === 'ADMIN' ? [
@@ -96,19 +97,6 @@ const MainLayout: React.FC = () => {
       ])
     ] : []),
   ];
-
-  useEffect(() => {
-    fetchCurrentUser();
-  }, []);
-
-  const fetchCurrentUser = async () => {
-    try {
-      const response = await api.get('users/me/');
-      setCurrentUser(response.data);
-    } catch (error) {
-      console.error('Failed to fetch user', error);
-    }
-  };
 
   const handleLogout = () => {
     localStorage.removeItem('access_token');

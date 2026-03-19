@@ -1,26 +1,45 @@
 import React, { useState } from 'react';
 import { Form, Input, Button, Card, message } from 'antd';
 import { UserOutlined, LockOutlined } from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
+import { useAuth } from './AuthContext';
 
 const Login: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const { refreshUser } = useAuth();
+
+  const from = location.state?.from?.pathname || '/';
 
   const onFinish = async (values: any) => {
     setLoading(true);
+    // Xóa token cũ trước khi đăng nhập để tránh xung đột header Authorization trong 'api' instance
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+
     try {
+      // Dùng axios trực tiếp thay vì 'api' để không bị dính interceptor (thêm header cũ)
       const response = await axios.post('http://localhost:8000/api/auth/login/', {
         username: values.username,
         password: values.password,
       });
       localStorage.setItem('access_token', response.data.access);
       localStorage.setItem('refresh_token', response.data.refresh);
+      
+      // Load thông tin user mới
+      await refreshUser();
+      
       message.success('Đăng nhập thành công!');
-      navigate('/');
-    } catch (error) {
-      message.error('Sai tài khoản hoặc mật khẩu!');
+      navigate(from, { replace: true });
+    } catch (error: any) {
+      console.error('Login error:', error);
+      if (error.response?.status === 401) {
+        message.error('Sai tài khoản hoặc mật khẩu!');
+      } else {
+        message.error('Lỗi kết nối máy chủ. Vui lòng thử lại sau.');
+      }
     } finally {
       setLoading(false);
     }

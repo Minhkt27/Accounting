@@ -1,18 +1,33 @@
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from django.db.models import Sum
-from .models import JournalEntry, JournalItem
-from core.models import FiscalPeriod
+from .models import JournalEntry, JournalItem, AccountingPeriod
+from core.models import AuditModel
 from datetime import date
 from django.db import transaction
+
+class AccountingPeriodSerializer(serializers.ModelSerializer):
+    closed_by_name = serializers.CharField(source='closed_by.full_name', read_only=True)
+    class Meta:
+        model = AccountingPeriod
+        fields = '__all__'
+        read_only_fields = ['closed_at', 'closed_by', 'closed_by_name']
 
 class JournalItemSerializer(serializers.ModelSerializer):
     """
     Serializer cho các dòng chi tiết của chứng từ.
     """
+    account_code = serializers.CharField(source='account.code', read_only=True)
+    account_name = serializers.CharField(source='account.name', read_only=True)
+    partner_name = serializers.CharField(source='partner.name', read_only=True)
+
     class Meta:
         model = JournalItem
-        fields = ['id', 'account', 'partner', 'description', 'debit', 'credit', 'tax_rate', 'tax_amount']
+        fields = [
+            'id', 'account', 'account_code', 'account_name', 
+            'partner', 'partner_name', 'description', 
+            'debit', 'credit', 'tax_rate', 'tax_amount'
+        ]
 
 class JournalEntrySerializer(serializers.ModelSerializer):
     """
@@ -20,19 +35,23 @@ class JournalEntrySerializer(serializers.ModelSerializer):
     Thực hiện kiểm tra tính cân bằng và các quy tắc nghiệp vụ khi lưu.
     """
     items = JournalItemSerializer(many=True)
+    created_by_name = serializers.CharField(source='created_by.full_name', read_only=True)
 
     class Meta:
         model = JournalEntry
-        fields = ['id', 'entry_type', 'entry_number', 'date', 'status', 'description', 'items', 'created_at', 'updated_at']
-        read_only_fields = ['entry_number', 'status']
+        fields = [
+            'id', 'entry_type', 'entry_number', 'date', 'status', 
+            'description', 'items', 'created_by_name', 'created_at', 'updated_at'
+        ]
+        read_only_fields = ['entry_number', 'status', 'created_by_name']
 
     def validate(self, attrs):
         # 1. Kiểm tra kỳ kế toán đã bị khóa chưa?
         entry_date = attrs.get('date', date.today())
-        locked_periods = FiscalPeriod.objects.filter(
-            start_date__lte=entry_date, 
-            end_date__gte=entry_date, 
-            is_closed=True
+        locked_periods = AccountingPeriod.objects.filter(
+            year=entry_date.year, 
+            month=entry_date.month, 
+            status='CLOSED'
         )
         if locked_periods.exists():
             raise ValidationError("Ngày chứng từ này thuộc kỳ kế toán đã bị Khóa sổ. Không thể sửa đổi!")
